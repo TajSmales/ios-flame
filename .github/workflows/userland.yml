@@ -33,17 +33,17 @@ jobs:
           chmod +x work/userland/bin/ios-cc
           ln -sf ios-cc work/userland/bin/ios-c++
 
-      - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
+            - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
         run: |
           mkdir -p work/dxb/xnu/bsd/conf work/dxb/xnu/bsd/dev
-          cd work/dxb
+          cd work/dxb/xnu
           git init -q
-          touch xnu/bsd/conf/files
-          git add xnu/bsd/conf/files && git commit -q -m init
-          for p in ../../xnu/patches/0095-*.patch ../../xnu/patches/0105-*.patch ../../xnu/patches/0106-*.patch ../../xnu/patches/0107-*.patch ../../xnu/patches/0108-*.patch ../../xnu/patches/0109-*.patch ../../xnu/patches/0111-*.patch ../../xnu/patches/0112-*.patch ../../xnu/patches/0115-*.patch ../../xnu/patches/0118-*.patch; do
-            git apply --include='xnu/bsd/dev/sweet_a6xx*' "$p" || true
+          touch bsd/conf/files
+          git add bsd/conf/files && git commit -q -m init
+          for p in ../../../xnu/patches/0095-*.patch ../../../xnu/patches/0105-*.patch ../../../xnu/patches/0106-*.patch ../../../xnu/patches/0107-*.patch ../../../xnu/patches/0108-*.patch ../../../xnu/patches/0109-*.patch ../../../xnu/patches/0111-*.patch ../../../xnu/patches/0112-*.patch ../../../xnu/patches/0115-*.patch ../../../xnu/patches/0118-*.patch; do
+            git apply --include='bsd/dev/sweet_a6xx*' "$p" || true
           done
-          cd ../..
+          cd ../../..
           phone/gpu/build.sh
           phone/wifi/build.sh
           phone/tools/build.sh
