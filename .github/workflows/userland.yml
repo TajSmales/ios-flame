@@ -55,7 +55,7 @@ jobs:
 
           git clone --depth 1 --branch v0.5.12 https://git.kernel.org/pub/scm/utils/dash/dash.git && cd dash
           ./autogen.sh
-          ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2"
+          ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2 -std=gnu89"
           make -j4
           codesign -f -s - src/dash
           cp src/dash ../../stage/dash
