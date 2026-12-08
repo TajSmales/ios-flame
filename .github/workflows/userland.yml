@@ -53,7 +53,8 @@ jobs:
           export CC="$PWD/work/userland/bin/ios-cc"
           mkdir -p work/userland/src && cd work/userland/src
 
-          curl -fSL http://apana.org.au -o dash.tar.gz
+          # dash from Debian/Ubuntu mirror tarball
+          curl -fSL https://debian.org -o dash.tar.gz
           tar -xzf dash.tar.gz && cd dash-0.5.12
           ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2"
           make -j4
@@ -61,8 +62,9 @@ jobs:
           cp src/dash ../../stage/dash
           cd ..
 
-          curl -fSL https://ucc.asn.au -o dropbear.tar.bz2
-          tar -xjf dropbear.tar.bz2 && cd dropbear-2024.85
+          # dropbear from GitHub release tag
+          git clone --depth 1 --branch DROPBEAR_2024.85 https://github.com && cd dropbear
+          autoreconf -fi || autoconf && autoheader
           ./configure --host=aarch64-apple-darwin --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-harden CFLAGS="-O2 -DIOSONPIXEL_SINGLE_ROOT=1"
           sed -i '' 's/#define DROPBEAR_SVR_PASSWORD_AUTH 1/#define DROPBEAR_SVR_PASSWORD_AUTH 0/' default_options.h
           make -j4 PROGRAMS="dropbear dbclient scp" MULTI=1
@@ -70,6 +72,7 @@ jobs:
           cp dropbearmulti ../../stage/dropbearmulti
           cd ..
 
+          # toybox
           git clone --depth 1 https://github.com && cd toybox
           sed -i '' 's/#include <sys\/disk.h>//' lib/portability.h 2>/dev/null || true
           make macos_defconfig
