@@ -1,0 +1,128 @@
+name: userland
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/userland.yml'
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install meson ninja glslang bison flex llvm jq
+          rustup toolchain install 1.98.0 --profile minimal --target aarch64-apple-ios || rustup toolchain install stable --profile minimal --target aarch64-apple-ios
+
+      - name: Create ios-cc wrapper
+        run: |
+          mkdir -p work/userland/bin work/userland/stage
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          CC_BIN=$(xcrun --sdk iphoneos --find clang)
+          CXX_BIN=$(xcrun --sdk iphoneos --find clang++)
+          cat > work/userland/bin/ios-cc <<EOF
+          #!/bin/sh
+          case "\$0" in
+            *++) exec "$CXX_BIN" -target arm64-apple-ios16.0 -isysroot "$SDK" -fstack-protector-strong "\$@" ;;
+            *)   exec "$CC_BIN" -target arm64-apple-ios16.0 -isysroot "$SDK" -fstack-protector-strong "\$@" ;;
+          esac
+          EOF
+          chmod +x work/userland/bin/ios-cc
+          ln -sf ios-cc work/userland/bin/ios-c++
+
+      - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
+        run: |
+          mkdir -p work/dxb/xnu/bsd/dev
+          cd work/dxb
+          git init -q
+          touch xnu/bsd/conf/files
+          git add xnu/bsd/conf/files && git commit -q -m init
+          for p in ../../xnu/patches/0095-*.patch ../../xnu/patches/0105-*.patch ../../xnu/patches/0106-*.patch ../../xnu/patches/0107-*.patch ../../xnu/patches/0108-*.patch ../../xnu/patches/0109-*.patch ../../xnu/patches/0111-*.patch ../../xnu/patches/0112-*.patch ../../xnu/patches/0115-*.patch ../../xnu/patches/0118-*.patch; do
+            git apply --include='xnu/bsd/dev/sweet_a6xx*' "$p" || true
+          done
+          cd ../..
+          phone/gpu/build.sh
+          phone/wifi/build.sh
+          phone/tools/build.sh
+
+      - name: Build dash, toybox, and dropbear
+        run: |
+          export CC="$PWD/work/userland/bin/ios-cc"
+          mkdir -p work/userland/src && cd work/userland/src
+
+          curl -fSL https://apana.org.au -o dash.tar.gz
+          tar -xzf dash.tar.gz && cd dash-0.5.12
+          ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2"
+          make -j4
+          codesign -f -s - src/dash
+          cp src/dash ../../stage/dash
+          cd ..
+
+          curl -fSL https://ucc.asn.au -o dropbear.tar.bz2
+          tar -xjf dropbear.tar.bz2 && cd dropbear-2024.85
+          ./configure --host=aarch64-apple-darwin --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-harden CFLAGS="-O2 -DIOSONPIXEL_SINGLE_ROOT=1"
+          sed -i '' 's/#define DROPBEAR_SVR_PASSWORD_AUTH 1/#define DROPBEAR_SVR_PASSWORD_AUTH 0/' default_options.h
+          make -j4 PROGRAMS="dropbear dbclient scp" MULTI=1
+          codesign -f -s - dropbearmulti
+          cp dropbearmulti ../../stage/dropbearmulti
+          cd ..
+
+          git clone --depth 1 https://github.com && cd toybox
+          sed -i '' 's/#include <sys\/disk.h>//' lib/portability.h 2>/dev/null || true
+          make macos_defconfig
+          make -j4 CC="$CC" CFLAGS="-O2 -Wno-error" || true
+          if [ -f toybox ]; then
+            codesign -f -s - toybox
+            cp toybox ../../stage/toybox
+          fi
+
+      - name: Build Turnip, metal2vulkan bridge, and SweetMetal2.bundle
+        run: |
+          mkdir -p reference-repos work/turnip work/metal2vulkan
+          git clone --depth 1 https://github.com reference-repos/UniXNU
+
+          git init -q work/turnip/mesa
+          git -C work/turnip/mesa fetch --depth 1 https://freedesktop.org 85fda3b3
+          git -C work/turnip/mesa checkout -q FETCH_HEAD
+          for p in reference-repos/UniXNU/patches/mesa/*.patch; do
+            [ -f "$p" ] && git -C work/turnip/mesa apply "$p"
+          done
+          for p in phone/turnip/patches/*.patch; do
+            [ -f "$p" ] && git -C work/turnip/mesa apply "$p"
+          done
+          python3 -m venv work/turnip/venv
+          work/turnip/venv/bin/pip install -q meson mako pyyaml
+          tools/build-turnip-ios.sh ios
+
+          git init -q work/metal2vulkan
+          git -C work/metal2vulkan fetch --depth 1 https://github.com 720ef1ce
+          git -C work/metal2vulkan checkout -q FETCH_HEAD
+          for p in phone/metal2/bridge/patches/*.patch; do
+            [ -f "$p" ] && git -C work/metal2vulkan apply "$p"
+          done
+          export PATH="/usr/local/opt/llvm/bin:$PATH"
+          sed -i '' 's|/opt/homebrew/opt/llvm/bin/llvm-as|/usr/local/opt/llvm/bin/llvm-as|' tools/build-m2v-bridge.sh
+          tools/build-m2v-bridge.sh ios
+
+          phone/metal2/build.sh
+
+      - name: Package userland artifacts
+        if: always()
+        run: |
+          mkdir -p dist/bin dist/stage dist/metal2
+          cp -f phone/gpu/out/* dist/bin/ 2>/dev/null || true
+          cp -f phone/wifi/out/* dist/bin/ 2>/dev/null || true
+          cp -f phone/tools/out/* dist/bin/ 2>/dev/null || true
+          cp -f work/userland/stage/* dist/stage/ 2>/dev/null || true
+          cp -Rf phone/metal2/out/SweetMetal2.bundle dist/metal2/ 2>/dev/null || true
+          ls -la dist/bin dist/stage dist/metal2
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-flame-userland
+          path: dist/
+          retention-days: 7
