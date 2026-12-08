@@ -111,6 +111,7 @@ jobs:
           done
           python3 -m venv work/turnip/venv
           work/turnip/venv/bin/pip install -q meson mako pyyaml packaging
+          sed -i '' 's|/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin|/usr/local/opt/bison/bin:/usr/local/opt/flex/bin|' tools/build-turnip-ios.sh
           tools/build-turnip-ios.sh ios
 
           git clone --filter=blob:none --no-checkout "${GH}/steelbrain/metal2vulkan.git" work/metal2vulkan
