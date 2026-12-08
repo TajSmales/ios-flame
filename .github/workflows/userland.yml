@@ -33,7 +33,7 @@ jobs:
           chmod +x work/userland/bin/ios-cc
           ln -sf ios-cc work/userland/bin/ios-c++
 
-            - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
+      - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
         run: |
           mkdir -p work/dxb/xnu/bsd/conf work/dxb/xnu/bsd/dev
           cd work/dxb/xnu
@@ -53,7 +53,7 @@ jobs:
           export CC="$PWD/work/userland/bin/ios-cc"
           mkdir -p work/userland/src && cd work/userland/src
 
-          curl -fSL https://apana.org.au -o dash.tar.gz
+          curl -fSL http://apana.org.au -o dash.tar.gz
           tar -xzf dash.tar.gz && cd dash-0.5.12
           ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2"
           make -j4
