@@ -88,15 +88,15 @@ jobs:
           GH="${P}github.com"
           FD="${P}gitlab.freedesktop.org"
           mkdir -p reference-repos work/turnip work/metal2vulkan
-          git clone --depth 1 "${GH}/UniXNU/UniXNU.git" reference-repos/UniXNU
+          git clone --depth 1 --recurse-submodules --shallow-submodules "${GH}/UniXNU/UniXNU.git" reference-repos/UniXNU
 
           git clone --filter=blob:none --no-checkout "${FD}/mesa/mesa.git" work/turnip/mesa
           git -C work/turnip/mesa checkout -q 85fda3b3
           for p in reference-repos/UniXNU/patches/mesa/*.patch; do
-            [ -e "$p" ] && git -C work/turnip/mesa apply "$p"
+            [ -s "$p" ] && git -C work/turnip/mesa apply "$p"
           done
           for p in phone/turnip/patches/*.patch; do
-            [ -e "$p" ] && git -C work/turnip/mesa apply "$p"
+            [ -s "$p" ] && git -C work/turnip/mesa apply "$p"
           done
           python3 -m venv work/turnip/venv
           work/turnip/venv/bin/pip install -q meson mako pyyaml
@@ -105,7 +105,7 @@ jobs:
           git clone --filter=blob:none --no-checkout "${GH}/steelbrain/metal2vulkan.git" work/metal2vulkan
           git -C work/metal2vulkan checkout -q 720ef1ce
           for p in phone/metal2/bridge/patches/*.patch; do
-            [ -e "$p" ] && git -C work/metal2vulkan apply "$p"
+            [ -s "$p" ] && git -C work/metal2vulkan apply "$p"
           done
           export PATH="/usr/local/opt/llvm/bin:$PATH"
           sed -i '' 's|/opt/homebrew/opt/llvm/bin/llvm-as|/usr/local/opt/llvm/bin/llvm-as|' tools/build-m2v-bridge.sh
