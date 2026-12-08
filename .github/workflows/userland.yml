@@ -92,8 +92,8 @@ jobs:
 
           git clone --filter=blob:none --no-checkout "${FD}/mesa/mesa.git" work/turnip/mesa
           git -C work/turnip/mesa checkout -q 85fda3b3
-          for p in reference-repos/UniXNU/patches/mesa/*.patch; do
-            [ -s "$p" ] && git -C work/turnip/mesa apply "$p"
+          for p in $(find -L reference-repos/UniXNU/patches/mesa -maxdepth 1 -name '*.patch' -type f | sort); do
+            git -C work/turnip/mesa apply "$p"
           done
           for p in phone/turnip/patches/*.patch; do
             [ -s "$p" ] && git -C work/turnip/mesa apply "$p"
