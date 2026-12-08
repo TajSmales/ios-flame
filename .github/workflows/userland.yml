@@ -92,9 +92,9 @@ jobs:
 
           git clone --filter=blob:none --no-checkout "${FD}/mesa/mesa.git" work/turnip/mesa
           git -C work/turnip/mesa checkout -q 85fda3b3
-          for p in reference-repos/UniXNU/patches/mesa/*.patch; do
-            real=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$p")
-            [ -f "$real" ] && git -C work/turnip/mesa apply "$real"
+          find reference-repos/UniXNU -name 'tu_knl_darwin*' -exec cp {} work/turnip/mesa/src/freedreno/vulkan/ \;
+          for p in $(find reference-repos/UniXNU -path '*/patches/mesa/*.patch' -type f | sort); do
+            git -C work/turnip/mesa apply "$p"
           done
           for p in phone/turnip/patches/*.patch; do
             [ -s "$p" ] && git -C work/turnip/mesa apply "$p"
