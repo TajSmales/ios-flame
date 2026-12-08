@@ -35,7 +35,7 @@ jobs:
 
       - name: Stage sweet_a6xx and build phone/gpu, phone/wifi, phone/tools
         run: |
-          mkdir -p work/dxb/xnu/bsd/dev
+          mkdir -p work/dxb/xnu/bsd/conf work/dxb/xnu/bsd/dev
           cd work/dxb
           git init -q
           touch xnu/bsd/conf/files
