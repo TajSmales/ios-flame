@@ -64,7 +64,7 @@ jobs:
           git clone --depth 1 --branch DROPBEAR_2024.85 https://github.com/mkj/dropbear.git && cd dropbear
           autoconf && autoheader
           ./configure --host=aarch64-apple-darwin --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-harden CFLAGS="-O2 -DIOSONPIXEL_SINGLE_ROOT=1"
-          sed -i '' 's/#define DROPBEAR_SVR_PASSWORD_AUTH 1/#define DROPBEAR_SVR_PASSWORD_AUTH 0/' default_options.h
+          echo '#define DROPBEAR_SVR_PASSWORD_AUTH 0' > localoptions.h
           make -j4 PROGRAMS="dropbear dbclient scp" MULTI=1
           codesign -f -s - dropbearmulti
           cp dropbearmulti ../../stage/dropbearmulti
