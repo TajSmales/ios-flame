@@ -93,9 +93,19 @@ jobs:
           git clone --filter=blob:none --no-checkout "${FD}/mesa/mesa.git" work/turnip/mesa
           git -C work/turnip/mesa checkout -q 85fda3b3
           find reference-repos/UniXNU -name 'tu_knl_darwin*' -exec cp {} work/turnip/mesa/src/freedreno/vulkan/ \;
-          for p in $(find reference-repos/UniXNU/drivers/Adreno740 -name '*.patch' -type f | sort); do
-            git -C work/turnip/mesa apply "$PWD/$p"
-          done
+          python3 - <<'PY'
+          import json, os, subprocess
+          data = json.load(open("reference-repos/UniXNU/scripts/data/adreno-compiler-inputs.json"))
+          patches = [v for v in (data if isinstance(data, list) else sum([x for x in data.values() if isinstance(x, list)], [])) if isinstance(v, str) and v.endswith(".patch")]
+          for rel in patches:
+              full = os.path.abspath(os.path.join("reference-repos/UniXNU", rel))
+              if not os.path.exists(full):
+                  matches = [os.path.join(r, os.path.basename(rel)) for r, _, fs in os.walk("reference-repos/UniXNU") if os.path.basename(rel) in fs]
+                  if matches: full = os.path.abspath(matches[0])
+              if os.path.isfile(full):
+                  print("Applying:", full)
+                  subprocess.run(["git", "-C", "work/turnip/mesa", "apply", full], check=True)
+          PY
           for p in phone/turnip/patches/*.patch; do
             [ -s "$p" ] && git -C work/turnip/mesa apply "$PWD/$p"
           done
