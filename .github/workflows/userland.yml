@@ -110,7 +110,7 @@ jobs:
             [ -s "$p" ] && git -C work/turnip/mesa apply "$PWD/$p"
           done
           python3 -m venv work/turnip/venv
-          work/turnip/venv/bin/pip install -q meson mako pyyaml
+          work/turnip/venv/bin/pip install -q meson mako pyyaml packaging
           tools/build-turnip-ios.sh ios
 
           git clone --filter=blob:none --no-checkout "${GH}/steelbrain/metal2vulkan.git" work/metal2vulkan
@@ -141,5 +141,3 @@ jobs:
           name: ios-flame-userland
           path: dist/
           retention-days: 7
-
-
