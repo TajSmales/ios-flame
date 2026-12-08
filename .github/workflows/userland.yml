@@ -1,3 +1,4 @@
+gaming@bazzite:~/ios-flame$ cat ~/ios-flame/.github/workflows/userland.yml
 name: userland
 on:
   workflow_dispatch:
@@ -53,15 +54,15 @@ jobs:
           export CC="$PWD/work/userland/bin/ios-cc"
           mkdir -p work/userland/src && cd work/userland/src
 
-          curl -fSL https://debian.org -o dash.tar.gz
-          tar -xzf dash.tar.gz && cd dash-0.5.12
+          git clone --depth 1 --branch v0.5.12 https://git.kernel.org/pub/scm/utils/dash/dash.git && cd dash
+          ./autogen.sh
           ./configure --host=aarch64-apple-darwin ac_cv_func_strchrnul=no CFLAGS="-O2"
           make -j4
           codesign -f -s - src/dash
           cp src/dash ../../stage/dash
           cd ..
 
-          git clone --depth 1 --branch DROPBEAR_2024.85 https://github.com && cd dropbear
+          git clone --depth 1 --branch DROPBEAR_2024.85 https://github.com/mkj/dropbear.git && cd dropbear
           autoconf && autoheader
           ./configure --host=aarch64-apple-darwin --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-harden CFLAGS="-O2 -DIOSONPIXEL_SINGLE_ROOT=1"
           sed -i '' 's/#define DROPBEAR_SVR_PASSWORD_AUTH 1/#define DROPBEAR_SVR_PASSWORD_AUTH 0/' default_options.h
@@ -70,7 +71,7 @@ jobs:
           cp dropbearmulti ../../stage/dropbearmulti
           cd ..
 
-          git clone --depth 1 https://github.com && cd toybox
+          git clone --depth 1 https://github.com/landley/toybox.git && cd toybox
           sed -i '' 's/#include <sys\/disk.h>//' lib/portability.h 2>/dev/null || true
           make macos_defconfig
           make -j4 CC="$CC" CFLAGS="-O2 -Wno-error" || true
@@ -82,10 +83,10 @@ jobs:
       - name: Build Turnip, metal2vulkan bridge, and SweetMetal2.bundle
         run: |
           mkdir -p reference-repos work/turnip work/metal2vulkan
-          git clone --depth 1 https://github.com reference-repos/UniXNU
+          git clone --depth 1 https://github.com/UniXNU/UniXNU.git reference-repos/UniXNU
 
           git init -q work/turnip/mesa
-          git -C work/turnip/mesa fetch --depth 1 https://freedesktop.org 85fda3b3
+          git -C work/turnip/mesa fetch --depth 1 https://gitlab.freedesktop.org/mesa/mesa.git 85fda3b3
           git -C work/turnip/mesa checkout -q FETCH_HEAD
           for p in reference-repos/UniXNU/patches/mesa/*.patch; do
             [ -f "$p" ] && git -C work/turnip/mesa apply "$p"
@@ -98,7 +99,7 @@ jobs:
           tools/build-turnip-ios.sh ios
 
           git init -q work/metal2vulkan
-          git -C work/metal2vulkan fetch --depth 1 https://github.com 720ef1ce
+          git -C work/metal2vulkan fetch --depth 1 https://github.com/steelbrain/metal2vulkan.git 720ef1ce
           git -C work/metal2vulkan checkout -q FETCH_HEAD
           for p in phone/metal2/bridge/patches/*.patch; do
             [ -f "$p" ] && git -C work/metal2vulkan apply "$p"
