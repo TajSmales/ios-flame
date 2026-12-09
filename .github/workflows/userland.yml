@@ -88,7 +88,10 @@ jobs:
           GH="${P}github.com"
           FD="${P}gitlab.freedesktop.org"
           mkdir -p reference-repos work/turnip work/metal2vulkan
-          git clone --depth 1 --recurse-submodules --shallow-submodules "${GH}/UniXNU/UniXNU.git" reference-repos/UniXNU
+          git clone --filter=blob:none "${GH}/UniXNU/UniXNU.git" reference-repos/UniXNU
+          UNIXNU_REV=$(git -C reference-repos/UniXNU log -n 1 --before="2026-10-22T04:00:00Z" --format=%H)
+          git -C reference-repos/UniXNU checkout -q "$UNIXNU_REV"
+          git -C reference-repos/UniXNU submodule update --init --depth 1 || true
 
           git clone --filter=blob:none --no-checkout "${FD}/mesa/mesa.git" work/turnip/mesa
           git -C work/turnip/mesa checkout -q 85fda3b3
